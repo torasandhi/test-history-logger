@@ -1,0 +1,24 @@
+{
+  "maps": {
+    "M_Title": "Main menu",
+    "M_Hub": "Lobby",
+    "M_Arena": "Arena"
+  },
+  "passMarker": "ARENA_OK:",
+  "failMarker": "ARENA_FAIL:",
+  "tests": {
+    "Arena.Join": {
+      "description": "Can both players leave the lobby and enter the arena?",
+      "players": 2,
+      "route": ["Main menu", "Lobby", "Arena"]
+    },
+    "Arena.Rejoin": {
+      "description": "Can a player reconnect after losing the connection?",
+      "players": 1,
+      "route": ["Lobby", "Arena"]
+    },
+    "Arena.NextRound": {
+      "description": "Can the team start a second round?"
+    }
+  }
+}

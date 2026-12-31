@@ -1,0 +1,358 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'self'">
+<title>Test History Logger</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f6fa;color:#18253b;font:14px/1.5 "Segoe UI",sans-serif}
+header{background:#142039;color:white}header>div,main{max-width:1520px;margin:auto;padding:20px 3%}
+h1,h2,h3,p{margin:0}h1{font-size:22px;letter-spacing:-.5px}header strong{font-weight:600;color:#77e6ce}header span{color:#bac9dc}
+.flex{display:flex;align-items:center;flex-wrap:wrap;gap:10px}.spread{justify-content:space-between}a{color:#135da1}header a{color:#d5e6ff;text-decoration:none;border:1px solid #54637d;border-radius:7px;padding:6px 13px}
+button,select,input{border:1px solid #c9d3df;padding:9px 12px;border-radius:7px;color:#253654;font:inherit;background:white}button,select,summary{cursor:pointer}input{flex:1;min-width:165px}select{max-width:330px}
+button.active{background:#203451;color:white;border-color:#203451}button b{margin-left:9px;font-variant-numeric:tabular-nums}
+.layout{display:grid;grid-template-columns:minmax(310px,29%) minmax(0,1fr);gap:20px;align-items:start;margin-top:18px}
+.panel,aside{border:1px solid #d6dfeb;background:white;border-radius:12px;overflow:hidden}
+aside{position:sticky;top:10px;max-height:calc(100vh - 30px);overflow:auto}
+aside button{display:block;text-align:left;border:0;border-radius:0;border-bottom:1px solid #e2e8f0;width:100%;padding:14px 16px}
+aside button:hover{background:#f6f9fc}aside button.sel{background:#eaf2ff;box-shadow:inset 4px 0 #3069ca}
+aside strong,h2{overflow-wrap:anywhere}aside strong{display:block;margin:6px 0 4px;line-height:1.3}
+small,.sub{color:#546781;font-size:13px}code,.mono{font:12px/1.6 Consolas,monospace;overflow-wrap:anywhere}
+.pill{font-weight:700;letter-spacing:.3px;font-size:11px;border-radius:5px;padding:3px 7px;display:inline-block;color:#455775;background:#ebf0f6;white-space:nowrap}
+.PASS,.Verified{color:#006349;background:#daf5e8}.FAIL,.Failed{color:#a12c25;background:#ffe2df}.INCOMPLETE,.UNCONFIRMED,.Missing{background:#fff1ce;color:#894d00}.Observed,.OBSERVED{background:#e3efff;color:#214e91}
+.panel{padding:21px 23px}h2{font-size:21px}h3{font-size:16px;margin:21px 0 8px}.notice{padding:12px 15px;border-radius:8px;background:#f1f5fa;margin-top:12px;overflow-wrap:anywhere}
+.notice.bad{background:#fff0ec;color:#912721}.notice.warn{background:#fff6dc;color:#7f5203}
+details{margin:10px 0;border:1px solid #dae3ee;border-radius:8px;padding:11px 14px}summary{font-weight:600}summary .pill{margin:0 7px}li{margin-top:5px}
+.route{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:7px 0 0;font-weight:500;color:#304565}.arrow{color:#8494a9}
+.scroll{overflow:auto;margin:8px 0}table{border-collapse:collapse;width:100%;font-size:13px;text-align:left}th{background:#f3f6fa;font-size:12px;color:#53657c;font-weight:600}
+td,th{padding:8px 10px;border-bottom:1px solid #e3e9f1;vertical-align:top;overflow-wrap:anywhere}td:first-child{min-width:80px}td:last-child{min-width:98px}
+tr:last-child td{border:0}.meta{display:flex;flex-wrap:wrap;gap:7px;margin:10px 0}.meta span{padding:5px 9px;background:#f2f6fa;border-radius:5px;font-size:12px}
+footer{margin:16px 0;font-size:13px;color:#546781}
+@media(max-width:940px){.layout{display:block}aside{max-height:260px;position:static;margin-bottom:15px}.panel{padding:14px}select{max-width:100%}}
+.purpose{display:block;margin:4px 0 8px;color:#334d6a;font-size:15px;line-height:1.45}
+.run .purpose{font-size:13px;line-height:1.4;overflow-wrap:anywhere}
+.toolbar{display:grid;grid-template-columns:1fr 1.3fr 1.5fr 1.4fr;gap:12px;margin-bottom:14px}
+.toolbar label,.field{display:grid;gap:5px;color:#465d78;font-size:12px;font-weight:600;min-width:0}
+.toolbar input,.toolbar select,.field input,.field select{width:100%;min-width:0;max-width:none;font:14px "Segoe UI",sans-serif;padding:10px}
+button:disabled{cursor:default;opacity:.55}button:not(:disabled):hover{border-color:#5878a4}
+.primary{background:#155aab;color:white;border:1px solid #155aab;font-weight:600}
+.danger{color:#a12c25;border-color:#e3b7b2;font-weight:600}
+.danger:not(:disabled):hover{background:#fff1ef;border-color:#bc483f}
+#confirmDelete{background:#ae3028;border-color:#ae3028;color:white}
+#confirmDelete:not(:disabled):hover{background:#92231c}
+#deleteError{color:#a12c25}
+.day{position:sticky;top:0;padding:9px 14px;background:#e8eef6;color:#3e5675;font-size:12px;font-weight:600;border-bottom:1px solid #d9e2ee}
+.run{display:flex;border-bottom:1px solid #e2e8f0;align-items:stretch}.run button{border:0;min-width:0;padding:12px 15px;flex:1}
+.run:has(.sel){background:#eaf2ff;box-shadow:inset 4px 0 #3069ca}.run .sel{background:none;box-shadow:none}
+.check{padding:12px 0 10px 13px;display:flex;cursor:pointer}.check+button{padding-left:10px}
+input[type=checkbox]{width:16px;height:16px;min-width:0;flex:none;accent-color:#185eac;cursor:pointer;margin:3px 0}
+.tag{background:#e5f5f1;color:#116450;font-size:12px;font-weight:600;padding:2px 7px;border-radius:4px;overflow-wrap:anywhere}
+.groupname{overflow-wrap:anywhere;color:#14614e;font-weight:600}
+#tools{margin-top:12px;min-height:38px}#message{color:#126152;margin-top:8px;overflow-wrap:anywhere}
+dialog{color:inherit;max-width:min(470px,94vw);padding:24px;border:1px solid #d6dfeb;border-radius:14px;box-shadow:0 12px 52px #0f224330}
+dialog::backdrop{background:#0c1e3966}dialog p,dialog label{margin:12px 0}.actions{justify-content:flex-end;margin-top:18px}
+#error{color:#a12c25}.link{border:0;background:none;color:#155aab;padding:6px 3px;font-weight:600}
+.summary{font-size:14px;color:#425874}.summary b{color:#18253b} [hidden]{display:none!important}
+@media(max-width:1050px){.toolbar{grid-template-columns:1fr 1fr}}
+@media(max-width:540px){.toolbar{grid-template-columns:1fr}.flex{gap:6px}#filters button{padding:7px;font-size:12px}button b{margin-left:3px}}
+</style></head>
+<body><header><div class="flex spread"><h1><strong>Test History</strong> &nbsp;/&nbsp; Runs</h1><div class="flex"><span>Local archive</span><a href="Summary.csv" download>Export CSV</a><a href="History.json" download>JSON</a></div></div></header>
+<main data-editor="off">
+<div class="toolbar">
+ <label>Run date<select id="dates"></select></label>
+ <label>Iteration group<select id="groups"></select></label>
+ <label>Test name<select id="tests"><option value="">All test names</option></select></label>
+ <label>Search<input type="search" id="q" placeholder="Tests, steps or errors"></label>
+</div>
+<div class="flex spread"><div id="filters" class="flex"></div><div class="flex"><span class="summary" id="summary"></span><button class="link" id="reset">Clear filters</button></div></div>
+<div class="flex spread" id="tools">
+ <label class="flex" id="selectTools"><input type="checkbox" id="all">Select all shown <span class="sub" id="total"></span></label>
+ <span class="sub" id="readOnly">Viewing a saved report. Use <b>manage.py</b> with this archive to group or delete runs.</span>
+ <div class="flex">
+  <button id="clear" class="link" hidden>Clear selection</button>
+  <button id="deleteSelected" class="danger" hidden>Delete selected</button>
+  <button id="assign" class="primary">Group runs</button>
+ </div>
+</div>
+<div id="message" role="status"></div>
+<dialog id="deleteDialog" aria-labelledby="deleteTitle" aria-describedby="deleteHint">
+ <h2 id="deleteTitle">Delete selected runs?</h2>
+ <p id="deleteSummary" class="summary"></p>
+ <p id="deleteHint">This permanently removes the selected results, player evidence and group assignments from Test History. Original logs stay on disk.</p>
+ <p role="alert" id="deleteError"></p>
+ <div class="flex actions">
+  <button id="cancelDelete" autofocus>Cancel</button>
+  <button id="confirmDelete" class="danger">Delete</button>
+ </div>
+</dialog>
+<dialog id="editor" aria-labelledby="title"><form id="editForm">
+ <h2 id="title">Group runs</h2>
+ <p id="hint"></p>
+ <div id="fields">
+ <label class="field">Destination<select id="target"></select></label>
+ <label id="newLabel" class="field">Group name<input id="newGroup" maxlength="80" placeholder="e.g. Iteration 3 · Lobby fixes" autocomplete="off"></label>
+ <p class="sub">Each run belongs to one group. Moving a run keeps its result, evidence and repeat number.</p>
+ </div>
+ <p role="alert" id="error"></p>
+ <div class="flex actions"><button type="button" id="cancel">Cancel</button><button id="save" class="primary">Save group</button></div>
+</form></dialog>
+<div class="layout"><aside id="list" aria-label="Test runs"></aside><section id="view" class="panel"></section></div>
+<footer>Times are local unless labeled UTC. Refresh after each saved test. A recorded visit confirms the map loaded. A verified step requires a test assertion.</footer></main>
+<script>
+let data=/*DATA*/;
+
+const $=id=>document.getElementById(id),esc=x=>String(x??'').replace(/[&<>"']/g,s=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[s]));
+const safe=x=>esc(x).replace(/([a-z])([A-Z])/g,'$1<wbr>$2');
+const badge=x=>'<span class="pill '+esc(x).split(' ')[0]+'">'+esc(x||'Unknown')+'</span>';
+const when=r=>new Date(r.utc).toLocaleString('en-GB',{dateStyle:'medium',timeStyle:'medium'});
+const table=(cols,rows)=>'<div class="scroll"><table><thead><tr>'+cols.map(v=>'<th>'+esc(v)+'</th>').join('')+'</tr></thead><tbody>'+rows.map(row=>'<tr>'+row.map(v=>'<td>'+v+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>';
+const details=(title,html,open=false)=>'<details '+(open?'open':'')+'><summary>'+title+'</summary>'+html+'</details>';
+const note=(s,t='')=>'<div class="notice '+t+'">'+esc(s)+'</div>';
+const items=a=>'<ul>'+a.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>';
+const counts=a=>a.reduce((n,x)=>n+(x.status==='PASS'),0);
+function player(c){
+ let title=esc(c.id)+' &nbsp; '+esc(c.role||'Player')+' '+badge(c.result)+' <small>'+plural(c.issues.length,'distinct diagnostic')+'</small>';
+ title+='<div class="route">'+(c.path.map(esc).join(' <span class="arrow">→</span> ')||'No map evidence')+'</div>';
+ let text=c.fatal&&!c.markers.some(x=>x.text===c.fatal)?note(c.fatal,'bad'):'';
+ if(c.missing?.length)text+=note('Unconfirmed in order: '+c.missing.join(' → '),'warn');
+ if(c.expected)text+='<p class="sub">Expected route · '+esc(c.expected.join(' → '))+'</p>';
+ if(c.route.length)text+=table(['UTC','Loaded map','Status','Source'],c.route.map(x=>[esc(x.time),esc(x.map),badge(x.status||'Observed'),'ClientOutput.log · L'+x.line]));
+ if(c.markers.length)text+=table(['At','Stage','Controller assertion'],c.markers.map(x=>[esc(x.time)+'<br>L'+x.line,esc(x.stage),badge(x.status)+' '+esc(x.text)]));
+ if(c.samples.length)text+=details('Player state changes · '+c.samples.length,table(['Elapsed','Map','Role','Roster','Recovery','Save'],c.samples.map(x=>['<span title="'+esc(x.source)+'">'+esc(x.time)+'</span>',esc(x.map),esc(x.mode),esc(x.roster),esc(x.recovery),esc(x.version)])),!c.route.length);
+ if(c.issues.length)text+=details('Diagnostics by stage · not automatic test failures',table(['UTC / line','Stage','Occurrences','Message'],c.issues.map(x=>[esc(x.time)+'<br>L'+x.line,esc(x.stage),x.count,esc(x.text)]))+(c.omitted?note(c.omitted+' additional lines omitted'):''));
+ if(c.log)text+='<code>'+esc(c.log)+'</code>';
+ else text+='<small>Client log unavailable. Only saved snapshots and explicit failures can be shown.</small>';
+ return details(title,text,c.result==='Failed');
+}
+function purpose(r){
+ return r.description?'<span class="purpose">'+esc(r.description)+'</span>':'';
+}
+function selectRun(r){
+ selected=r.id;
+ document.querySelectorAll('aside button').forEach(b=>b.classList.toggle('sel',b.dataset.id===selected));
+ let h='<div class="flex spread"><h2>'+safe(r.test)+'</h2>'+badge(r.status)+'</div>';
+ h+=purpose(r);
+ h+='<p class="sub">'+when(r)+(r.count?' &nbsp; · &nbsp; '+plural(r.count,'player'):'')+(r.iteration?' &nbsp; · &nbsp; Repeat '+esc(r.iteration):'')+'</p>';
+ const siblings=r.batch?visible.filter(x=>x.batch===r.batch).length:0;
+ h+='<div class="flex" style="margin-top:8px"><span class="groupname">'+esc(r.group||'Ungrouped')+'</span>';
+ if(editing&&siblings>1)h+='<button class="link" id="batch">Select '+siblings+' shown from this batch</button>';
+ h+='</div>';
+ if(r.reason)h+=note(r.reason,r.status==='FAIL'?'bad':'warn');
+ if(r.status!=='PASS'){
+ const last=r.steps.filter(x=>x.status==='PASS').at(-1);
+ if(last)h+='<p style="margin-top:10px"><strong>Last verified step</strong> &nbsp; '+esc(last.name)+'</p>';
+ }
+ h+='<div class="meta"><span>Runner verdict &nbsp; '+badge(r.runner||'Unavailable')+'</span>'+(r.scenario?'<span>Scenario &nbsp; '+badge(r.scenario)+'</span>':'')+'<span>Verified steps &nbsp; <b>'+counts(r.steps)+'</b></span><span>State checks &nbsp; <b>'+(r.checks.length?counts(r.checks)+' / '+r.checks.length:'None recorded')+'</b></span></div>';
+ if(r.notes.length)h+='<div class="sub">'+r.notes.map(esc).join(' ')+'</div>';
+ if(r.requirements.length)h+=details('What this test requires',items(r.requirements));
+ if(r.clients.length)h+='<h3>Players and map transitions</h3><p class="sub">Expand a player for evidence. Observed confirms a visit. Verified means a controller confirmed its check on that map.</p>'+r.clients.map(player).join('');
+ if(r.steps.length)h+='<h3>Test sequence</h3>'+table(['Elapsed','Milestone','Evidence'],r.steps.map(x=>[esc(x.time)||'—',esc(x.name),badge(x.status)]));
+ if(r.checks.length){
+ const checks=[...r.checks].sort((a,b)=>Number(a.status==='PASS')-Number(b.status==='PASS'));
+ h+=details('State checks · '+counts(checks)+' passed of '+checks.length,table(['Round','Owner / category','Field','Expected','Actual','Result'],checks.map(x=>[x.round,esc(x.owner)+'<br>'+esc(x.category),esc(x.field),esc(x.expected)+'<br><small>'+esc(x.tolerance)+'</small>',esc(x.actual),badge(x.status)+' '+esc(x.note)])),checks.some(x=>x.status==='FAIL'));
+ }
+ if(Object.keys(r.http).length)h+=details('Hosting claims and HTTP exceptions',table(['Request','Count'],Object.entries(r.http).map(([a,b])=>[esc(a),b])));
+ h+=details('Measurements and source',table(['Property','Recorded value'],Object.entries(r.metrics).map(([a,b])=>[safe(a),esc(Array.isArray(b)?b.map(v=>Number(v).toFixed(2)).join(', '):b)]).concat([['Run ID',esc(r.id)],['Batch exit',esc(r.exit??'Unavailable')],['Evidence',esc(r.folder||(r.clients.length?'See client log paths':'No source folder recorded'))]]))+'<small>Elapsed times start at the earliest recorded sample or step. Historical log paths may be reused by the runner.</small>');
+ $('view').innerHTML=h;
+}
+const editing=document.querySelector('main').dataset.editor==='on';
+const picked=new Set();
+let filter='All',selected='',visible=[];
+let corpus=data.map(r=>JSON.stringify(r).toLowerCase());
+const groupNames=()=>[...new Set(data.map(r=>r.group).filter(Boolean))].sort((a,b)=>a.localeCompare(b,undefined,{numeric:true}));
+const dayLabel=d=>new Date(d+'T12:00:00').toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'});
+const plural=(n,word)=>esc(n)+' '+word+(n===1?'':'s');
+const addOption=(list,text,value)=>$(list).add(new Option(text,value));
+const inGroup=r=>!$('groups').value||$('groups').value==='g:'+r.group;
+const inDay=r=>!$('dates').value||r.localDate===$('dates').value;
+function facets(){
+ const date=$('dates').value,group=$('groups').value;
+ const dates=new Map(),groups=new Map();
+ for(const r of data){
+  if(inGroup(r))dates.set(r.localDate,(dates.get(r.localDate)||0)+1);
+  if(inDay(r))groups.set(r.group,(groups.get(r.group)||0)+1);
+ }
+ $('dates').replaceChildren(new Option('All dates',''));
+ for(const d of [...new Set(data.map(r=>r.localDate))].sort().reverse()){
+  if(dates.has(d)||d===date)addOption('dates',dayLabel(d)+' · '+(dates.get(d)||0),d);
+ }
+ $('dates').value=date;
+ $('groups').replaceChildren(new Option('All groups',''));
+ for(const name of ['',...groupNames()]){
+  if(groups.has(name)||group==='g:'+name)addOption('groups',(name||'Ungrouped')+' · '+(groups.get(name)||0),'g:'+name);
+ }
+ $('groups').value=group;
+}
+function testOptions(){
+ const previous=$('tests').value;
+ $('tests').replaceChildren(new Option('All test names',''));
+ for(const name of [...new Set(data.map(x=>x.test))].sort())addOption('tests',name,name);
+ $('tests').value=previous;
+ if($('tests').selectedIndex<0)$('tests').selectedIndex=0;
+}
+testOptions();
+$('selectTools').hidden=!editing;
+$('readOnly').hidden=editing;
+function updateSelection(){
+ const n=picked.size;
+ $('all').disabled=!visible.length;
+ $('all').checked=n>0&&n===visible.length;
+ $('all').indeterminate=n>0&&n<visible.length;
+ $('total').textContent=n?n+' selected':'';
+ $('clear').hidden=!n;
+ $('deleteSelected').hidden=!editing||!n;
+ $('assign').disabled=editing&&!n;
+ $('assign').textContent=editing?(n?'Group '+plural(n,'run'):'Group runs'):'How to group runs';
+ for(const box of document.querySelectorAll('#list input'))box.checked=picked.has(box.value);
+}
+function render(){
+ picked.clear();
+ $('message').textContent='';
+ const q=$('q').value.trim().toLowerCase();
+ const base=data.filter((r,i)=>inDay(r)&&inGroup(r)&&(!$('tests').value||r.test===$('tests').value)&&corpus[i].includes(q));
+ const match=(r,k)=>k==='All'||r.status===k;
+ $('filters').innerHTML=['All','PASS','FAIL','INCOMPLETE'].map(k=>'<button data-k="'+k+'" aria-pressed="'+(filter===k)+'" class="'+(filter===k?'active':'')+'">'+k+'<b>'+base.filter(r=>match(r,k)).length+'</b></button>').join('');
+ visible=base.filter(r=>match(r,filter));
+ $('summary').textContent=plural(visible.length,'attempt')+' · '+plural(new Set(visible.map(r=>r.test)).size,'distinct test');
+ const days=new Map();
+ for(const r of visible){
+  if(!days.has(r.localDate))days.set(r.localDate,[]);
+  days.get(r.localDate).push(r);
+ }
+ let html='';
+ for(const [day,rows] of days){
+  html+='<div class="day flex spread"><span>'+dayLabel(day)+'</span><span>'+plural(rows.length,'run')+'</span></div>';
+  for(const r of rows){
+   const box=editing?'<label class="check"><input type="checkbox" value="'+esc(r.id)+'" aria-label="Select '+esc(r.test)+' '+when(r)+'"></label>':'';
+   const name=r.group?'<span class="tag">'+esc(r.group)+'</span>':'<small>Ungrouped</small>';
+   html+='<div class="run">'+box+'<button data-id="'+esc(r.id)+'"><div class="flex spread">'+badge(r.status)+'<small>'+when(r).split(', ').at(-1)+'</small></div><strong>'+safe(r.test)+'</strong>'+purpose(r)+'<div class="flex">'+name+'<small>'+(r.count?plural(r.count,'player')+' · ':'')+plural(r.steps.length,'step')+(r.iteration?' · '+esc(r.iteration):'')+'</small></div></button></div>';
+  }
+ }
+ $('list').innerHTML=html;
+ $('list').scrollTop=0;
+ if(visible.length)selectRun(visible.find(r=>r.id===selected)||visible[0]);
+ else $('view').textContent=data.length?'No matching runs. Try clearing a filter.':'No runs in Test History yet.';
+ updateSelection();
+}
+$('filters').onclick=e=>{const b=e.target.closest('button');if(b){filter=b.dataset.k;render()}};
+$('q').oninput=$('tests').onchange=render;
+$('dates').onchange=$('groups').onchange=()=>{facets();render()};
+$('reset').onclick=()=>{
+ filter='All';
+ for(const key of ['dates','groups','tests','q'])$(key).value='';
+ facets();render();
+};
+$('list').onclick=e=>{
+ const b=e.target.closest('button');
+ if(b){selectRun(visible.find(r=>r.id===b.dataset.id));window.scrollTo(0,0)}
+};
+$('list').onchange=e=>{
+ const box=e.target;
+ if(box.checked)picked.add(box.value);else picked.delete(box.value);
+ updateSelection();
+};
+$('all').onchange=()=>{
+ picked.clear();
+ if($('all').checked)for(const r of visible)picked.add(r.id);
+ updateSelection();
+};
+$('clear').onclick=()=>{picked.clear();updateSelection()};
+let pendingDelete=[];
+$('deleteSelected').onclick=()=>{
+ if(!editing||!picked.size)return;
+ pendingDelete=visible.filter(r=>picked.has(r.id));
+ const count=plural(pendingDelete.length,'run');
+ $('deleteTitle').textContent='Delete '+count+'?';
+ $('confirmDelete').textContent='Delete '+count;
+ $('deleteSummary').textContent=pendingDelete.length===1
+  ?pendingDelete[0].test+' · '+when(pendingDelete[0])
+  :['PASS','FAIL','INCOMPLETE'].map(s=>[s,pendingDelete.filter(r=>r.status===s).length])
+   .filter(([,n])=>n).map(([s,n])=>n+' '+s).join(' · ');
+ $('deleteError').textContent='';
+ $('deleteDialog').showModal();
+};
+$('cancelDelete').onclick=()=>$('deleteDialog').close();
+$('deleteDialog').oncancel=e=>{if($('confirmDelete').disabled)e.preventDefault()};
+$('deleteDialog').onclose=()=>{pendingDelete=[]};
+$('confirmDelete').onclick=async()=>{
+ if(!editing||!pendingDelete.length||$('confirmDelete').disabled)return;
+ const runs=Object.fromEntries(pendingDelete.map(({id,group,status,exit})=>[id,{group,status,exit}]));
+ $('cancelDelete').disabled=$('confirmDelete').disabled=true;
+ $('deleteError').textContent='';
+ try{
+  const response=await fetch('/delete',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({runs})});
+  if(!response.ok){
+   $('deleteError').textContent=response.status===403?'Reopen the local editor to use the updated editor.':await response.text();
+   return;
+  }
+  data=await response.json();
+  corpus=data.map(r=>JSON.stringify(r).toLowerCase());
+  if(!data.some(inDay))$('dates').value='';
+  if(!data.some(inGroup))$('groups').value='';
+  testOptions();
+  facets();render();
+  $('message').textContent='Deleted '+plural(Object.keys(runs).length,'run')+' from Test History.';
+  $('deleteDialog').close();
+ }catch{
+  $('deleteError').textContent='Could not confirm deletion. Reopen the local editor and check the history before retrying.';
+ }finally{
+  $('cancelDelete').disabled=$('confirmDelete').disabled=false;
+ }
+};
+$('view').onclick=e=>{
+ if(e.target.id!=='batch')return;
+ const batch=visible.find(r=>r.id===selected).batch;
+ for(const r of visible)if(r.batch===batch)picked.add(r.id);
+ updateSelection();
+};
+$('assign').onclick=()=>{
+ $('fields').hidden=$('save').hidden=!editing;
+ $('cancel').textContent=editing?'Cancel':'Close';
+ $('title').textContent=editing?'Group '+plural(picked.size,'run'):'Edit groups locally';
+ $('hint').textContent=editing?'Create a named iteration, add to an existing group or remove a group assignment.':'Run python manage.py with the same output directory. Keep its window open. In the dashboard, check the runs you want, choose Group runs and save a name. Refresh this report to see your groups.';
+ $('target').replaceChildren(new Option('Create a new group','new'));
+ for(const name of groupNames())addOption('target',name,'g:'+name);
+ addOption('target','Remove from group','remove');
+ $('newLabel').hidden=false;
+ $('newGroup').value=$('error').textContent='';
+ $('editor').showModal();
+ if(editing)$('newGroup').focus();
+};
+$('target').onchange=()=>{$('newLabel').hidden=$('target').value!=='new';$('error').textContent=''};
+$('cancel').onclick=()=>$('editor').close();
+$('editForm').onsubmit=async e=>{
+ e.preventDefault();
+ if(!editing||!picked.size||$('save').disabled)return;
+ const target=$('target').value;
+ let name=target==='remove'?'':target.slice(2);
+ if(target==='new'){
+  name=$('newGroup').value.trim();
+  if(!name||name.toLowerCase()==='ungrouped'||groupNames().some(g=>g.toLowerCase()===name.toLowerCase())){
+   $('error').textContent='Enter a unique group name or choose an existing group.';return;
+  }
+ }
+ const runs=Object.fromEntries(visible.filter(r=>picked.has(r.id)).map(r=>[r.id,r.group]));
+ $('save').disabled=true;
+ $('cancel').disabled=true;
+ $('error').textContent='';
+ try{
+  const response=await fetch('/groups',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({runs,name})});
+  if(!response.ok){$('error').textContent=await response.text();return}
+  const previous=$('groups').value;
+  data.forEach((r,i)=>{
+   if(Object.hasOwn(runs,r.id)){r.group=name;corpus[i]=JSON.stringify(r).toLowerCase()}
+  });
+  $('editor').close();
+  if(previous){
+   $('groups').replaceChildren(new Option(name,'g:'+name));
+  }
+  facets();render();
+  $('message').textContent=plural(Object.keys(runs).length,'run')+(name?' saved to “'+name+'”.':' moved to Ungrouped.');
+ }catch{
+  $('error').textContent='Could not reach the local editor. Reopen the local editor and check the group before retrying.';
+ }finally{
+  $('save').disabled=$('cancel').disabled=false;
+ }
+};
+$('editor').oncancel=e=>{if($('save').disabled)e.preventDefault()};
+facets();
+render();
+</script></body></html>

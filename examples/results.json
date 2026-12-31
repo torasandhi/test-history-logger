@@ -1,0 +1,22 @@
+[
+  {
+    "id": "ci-42-checkout",
+    "test": "Checkout",
+    "utc": "2026-01-02T12:00:00Z",
+    "batch": "ci-42",
+    "description": "Can a customer pay for a cart?",
+    "status": "FAIL",
+    "reason": "The sandbox did not return a receipt.",
+    "steps": [
+      {"name": "Add product", "status": "PASS", "time": "+0.3s"},
+      {"name": "Receive receipt", "status": "FAIL", "time": "+5.3s"}
+    ]
+  },
+  {
+    "id": "ci-42-search",
+    "test": "Search",
+    "utc": "2026-01-02T12:01:00Z",
+    "batch": "ci-42",
+    "status": "PASS"
+  }
+]

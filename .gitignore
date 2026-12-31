@@ -1,0 +1,21 @@
+# Local archives and test artifacts
+Reports/
+archives/
+*.sqlite*
+*.db
+*.log
+*.csv
+History.json
+Open Report.html
+Saved/
+GauntletTemp/
+*.local.json
+.env*
+__pycache__/
+*.py[cod]
+.venv/
+.ruff_cache/
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
